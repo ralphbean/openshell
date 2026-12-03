@@ -10,37 +10,40 @@ links:
 
 ## Summary
 
-Let a sandbox attach digest-pinned OCI image content at a chosen path without
-building a combined workload image or preparing a PVC. The attachment is
-read-only, fixed for the sandbox's lifetime, and separate from the image that
-runs the workload. Callers can put the same attachment on a saved workload
-template.
+Let a sandbox attach digest-pinned OCI image content at a chosen path.
+
+The attachment is read-only, fixed for the sandbox's lifetime, and separate
+from the image that runs the workload.
 
 The API expresses this as a sandbox image mount rather than Kubernetes driver
-configuration. The Kubernetes driver is the first implementation. An operator
-approves which images a workspace may attach, and the sandbox's filesystem
-policy separately decides whether its processes can access the mounted path.
+configuration. The Kubernetes driver is the first implementation.
+
+An operator approves which images a workspace may attach, and the sandbox's
+filesystem policy separately decides whether its processes can access the
+mounted path.
 
 ## Motivation
 
-A repository's development image can supply its usual build tools, while a
-separate image supplies an agent harness. Today a user must rebuild a combined
-image for each repository, copy those files into another image, or move them
-through a PVC. The content is already immutable and published in an OCI
-registry; these workarounds add build and storage work without changing what
-the sandbox needs to run.
+In some cases, it is natural to separate the delivery of domain-specific tools
+from harness-specific tools.
 
-The Kubernetes driver has caller-configured PVC mounts, but those are a
-driver-specific escape hatch. An image attachment is part of the workload
-itself: a caller should be able to save it beside the primary image in a
-template, and the gateway should be able to validate and authorize it before
-asking a driver to create anything. The request and the discussion that led
-here are in [#5463](https://github.com/ai-openshell/openshell/issues/5463).
+Use cases:
+
+* Consider a development agent that needs a devcontainer image provided by the
+  development team that it serves while also needing a harness provided by a
+  separate platform team. Instead of requiring the build of a single image that
+  includes both, compose the sandbox from both at deploy time.
+
+* Consider a general purpose agent being augmented at deploy time by delivering
+  multiple additional skills to its filesystem, composed at deploy time.
+
+The request and the discussion that led here are in
+[#5463](https://github.com/ai-openshell/openshell/issues/5463).
 
 ## Non-goals
 
-- Mutable image mounts, tag-only references, or changing an attachment on a
-  running or stopped sandbox.
+- Mutable image mounts or changing an attachment on a running or stopped
+  sandbox.
 - Implicit filesystem policy access to the mount target.
 - A general registry authorization service or caller-selected pull credentials.
 - Implementing the first-class attachment on Docker, Podman, VM, or MXC in
